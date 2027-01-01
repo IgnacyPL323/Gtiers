@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Tier List</title>
+<style>
+body{margin:0 auto;max-width:760px;padding:24px;background:#1d2430;color:#eef1f5;font:16px system-ui,sans-serif}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{color:inherit;padding:8px 14px;text-decoration:none;border-bottom:3px solid transparent}
+nav a.on{border-color:#5fd0c5}
+ol{list-style:none;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #36404f}
+li>b{width:32px;font-size:22px}
+small{display:block;font-weight:400;color:#a9b4c4}
+li span{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+em{font-style:normal;background:#2d3747;padding:4px 8px;border-radius:4px}
+</style>
+<h1>My Tier List</h1><nav></nav><ol></ol>
+<script>
+const MODES = ['sword','axe','crystal','uhc','mace','spearmace','bow','creeper'];
+const POINTS = {HT1:60,LT1:45,HT2:30,LT2:15,HT3:10,LT3:6,HT4:4,LT4:3,HT5:2,LT5:1};
+let data = {};
+function draw() {
+  const h = location.hash.slice(1), mode = MODES.includes(h) ? h : null;
+  document.querySelector('nav').innerHTML = ['overall', ...MODES].map(m =>
+    `<a href="#${m}" class="${m === (mode ?? 'overall') ? 'on' : ''}">${m}</a>`).join('');
+  const rows = Object.entries(data).map(([name, t]) => {
+    const shown = mode ? (t[mode] ? [[mode, t[mode]]] : []) : Object.entries(t);
+    return { name, shown, points: shown.reduce((s, [, x]) => s + POINTS[x], 0) };
+  }).filter(p => p.shown.length).sort((a, b) => b.points - a.points);
+  document.querySelector('ol').innerHTML = rows.map((p, n) => `<li><b>${n + 1}</b>
+    <img src="https://mc-heads.net/avatar/${p.name}/40" alt="">
+    <strong>${p.name}<small>${p.points} points</small></strong>
+    <span>${p.shown.map(([m, x]) => `<em>${m} ${x}</em>`).join('')}</span></li>`).join('') || '<li>No players yet.</li>';
+}
+addEventListener('hashchange', draw);
+fetch('data.json?t=' + Date.now()).then(r => r.ok ? r.json() : {}).then(d => { data = d; draw(); }).catch(draw);
+</script>
