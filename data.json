@@ -11,5 +11,8 @@
     "mace": "LT4",
     "spearmace": "LT4",
     "uhc": "LT4"
+  },
+  "Docyxx": {
+    "spearmace": "LT4"
   }
 }
