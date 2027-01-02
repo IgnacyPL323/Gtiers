@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gtiers</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at top,#1d2a4a,#0c0f17 60%) fixed;color:#eef1f7;font:16px system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:32px 16px}
+h1{font-size:52px;margin:0;text-align:center;letter-spacing:2px}
+h1 span{color:#ffc94d}
+p{text-align:center;color:#8f9bb3;margin:4px 0 24px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+nav a{color:#b9c3d8;text-decoration:none;text-transform:capitalize;padding:8px 16px;border-radius:99px;background:#171d2c;border:1px solid #273047}
+nav a.on{background:#ffc94d;border-color:#ffc94d;color:#14171f;font-weight:700}
+input{box-sizing:border-box;width:100%;margin:20px 0;padding:12px 16px;border-radius:10px;border:1px solid #273047;background:#121725;color:inherit;font:inherit}
+ol{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;background:#151b2a;border:1px solid #242d42}
+li.p1{border-color:#ffc94d;background:linear-gradient(90deg,#3a2f12,#151b2a)}
+li.p2{border-color:#c3ccdb;background:linear-gradient(90deg,#2b303a,#151b2a)}
+li.p3{border-color:#d08a55;background:linear-gradient(90deg,#33241a,#151b2a)}
+li>b{width:40px;font-size:22px}
+img{border-radius:6px}
+strong{font-size:18px}
+small{display:block;font-weight:400;font-size:13px;color:#8f9bb3}
+.tiers{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+em{font-style:normal;font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--c);color:var(--c);text-transform:capitalize}
+.t1{--c:#2fd9a7}.t2{--c:#f0953f}.t3{--c:#f0457f}.t4{--c:#b678e8}.t5{--c:#55aaf0}
+.ico{display:inline-flex;vertical-align:middle;margin-right:4px}
+.ico img{width:18px;height:18px;border-radius:0;image-rendering:pixelated}
+li[data-name]{cursor:pointer}
+li[data-name]:hover,li[data-name]:focus-visible{filter:brightness(1.25)}
+dialog{box-sizing:border-box;width:min(92vw,440px);border:1px solid #2c3650;border-radius:16px;background:#131927;color:inherit;padding:24px;text-align:center}
+dialog::backdrop{background:#000b}
+dialog .tiers{justify-content:center;margin:16px 0}
+dialog a{color:#ffc94d}
+button{font:inherit;padding:8px 20px;border-radius:99px;border:0;background:#ffc94d;color:#14171f;cursor:pointer}
+</style>
+<main>
+<h1>G<span>tiers</span></h1><p>Minecraft PvP tier list</p>
+<nav></nav>
+<input type="search" placeholder="Search player..." aria-label="Search player">
+<ol></ol>
+</main>
+<dialog></dialog>
+<script>
+const MODES = ['sword','axe','crystal','uhc','mace','spearmace','bow','creeper'];
+const POINTS = {HT1:60,LT1:45,HT2:30,LT2:15,HT3:10,LT3:6,HT4:4,LT4:3,HT5:2,LT5:1};
+// Put your own icons/sword.png etc. in the repository to replace an emoji
+const ICONS = {sword:'🗡️',axe:'🪓',crystal:'💎',uhc:'❤️',mace:'🔨',spearmace:'🔱',bow:'🏹',creeper:'💣'};
+const icon = m => `<span class="ico"><img src="icons/${m}.png" alt="" onerror="this.replaceWith('${ICONS[m] ?? ''}')"></span>`;
+const badge = ([m, x]) => `<em class="t${x[2]}">${icon(m)}${m} ${x}</em>`;
+const total = list => list.reduce((s, [, x]) => s + POINTS[x], 0);
+const ranking = mode => Object.entries(data).map(([name, t]) => {
+  const shown = Object.entries(t).filter(([m]) => !mode || m === mode).sort((a, b) => POINTS[b[1]] - POINTS[a[1]]);
+  return { name, shown, points: total(shown) };
+}).filter(p => p.shown.length).sort((a, b) => b.points - a.points);
+const dialog = document.querySelector('dialog');
+function profile(name) {
+  const all = ranking(null), n = all.findIndex(p => p.name === name), p = all[n];
+  if (!p) return;
+  const places = p.shown.map(([m, x]) => `<div style="margin:6px">${badge([m, x])} #${ranking(m).findIndex(r => r.name === name) + 1} in ${m}</div>`).join('');
+  dialog.innerHTML = `<img src="https://mc-heads.net/body/${name}/110" width="110" alt="Skin of ${name}">
+    <h2>${name}</h2><div>Overall place <b>#${n + 1}</b> · ${p.points} points</div>
+    <div class="tiers" style="display:block">${places}</div>
+    <div><a href="https://namemc.com/profile/${name}" target="_blank" rel="noopener">Open on NameMC</a></div><br>
+    <form method="dialog"><button>Close</button></form>`;
+  dialog.showModal();
+}
+const list = document.querySelector('ol');
+list.addEventListener('click', e => { const li = e.target.closest('li[data-name]'); if (li) profile(li.dataset.name); });
+list.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.name) profile(e.target.dataset.name); });
+const search = document.querySelector('input');
+let data = {};
+function draw() {
+  const h = location.hash.slice(1), mode = MODES.includes(h) ? h : null;
+  document.querySelector('nav').innerHTML = ['overall', ...MODES].map(m =>
+    `<a href="#${m}" class="${m === (mode ?? 'overall') ? 'on' : ''}">${m}</a>`).join('');
+  const rows = ranking(mode);
+  const q = search.value.trim().toLowerCase();
+  document.querySelector('ol').innerHTML = rows.map((p, n) => ({ ...p, place: n + 1 }))
+    .filter(p => p.name.toLowerCase().includes(q))
+    .map(p => `<li class="p${p.place}" data-name="${p.name}" tabindex="0"><b>#${p.place}</b>
+      <img src="https://mc-heads.net/avatar/${p.name}/48" width="48" height="48" alt="">
+      <strong>${p.name}<small>${p.points} points</small></strong>
+      <span class="tiers">${p.shown.map(badge).join('')}</span></li>`)
+    .join('') || '<li>No players found.</li>';
+}
+search.addEventListener('input', draw);
+addEventListener('hashchange', draw);
+fetch('data.json?t=' + Date.now()).then(r => r.ok ? r.json() : {}).then(d => { data = d; draw(); }).catch(draw);
+</script>
